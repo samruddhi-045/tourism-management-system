@@ -1,0 +1,14 @@
+import "./EmptyState.css";
+
+function EmptyState({ icon = "🧭", title, message, action }) {
+  return (
+    <div className="empty-state">
+      <div className="empty-state-icon">{icon}</div>
+      <h3>{title}</h3>
+      {message && <p className="text-muted">{message}</p>}
+      {action && <div className="empty-state-action">{action}</div>}
+    </div>
+  );
+}
+
+export default EmptyState;

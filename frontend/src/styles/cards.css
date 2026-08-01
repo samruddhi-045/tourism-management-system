@@ -1,0 +1,30 @@
+/* Shared card body styles used by destination/package cards across pages */
+
+.destination-card-body,
+.package-card-body {
+  padding: 16px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.destination-card-category {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.package-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.package-price {
+  font-weight: 800;
+  font-size: 1.125rem;
+  color: var(--color-primary-dark);
+}
