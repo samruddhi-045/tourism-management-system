@@ -10,10 +10,17 @@ const generateToken = (userId) => {
 
 // Helper to send the token as an httpOnly cookie
 const sendTokenCookie = (res, token) => {
+  // Base the cookie's Secure/SameSite attributes on whether this specific
+  // request actually arrived over HTTPS (req.secure, accurate behind a
+  // trusted proxy like Render's) rather than NODE_ENV, since PaaS hosts
+  // don't reliably set NODE_ENV=production themselves. A cross-site
+  // frontend (e.g. Vercel calling a Render API) needs SameSite=None +
+  // Secure or the browser silently drops the cookie on every request.
+  const isSecure = res.req.secure;
   res.cookie("token", token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    secure: isSecure,
+    sameSite: isSecure ? "none" : "lax",
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
 };
@@ -68,7 +75,14 @@ export const login = async (req, res) => {
 };
 
 export const logout = (req, res) => {
-  res.clearCookie("token");
+  // clearCookie must be called with the same attributes the cookie was set
+  // with (sameSite/secure), or browsers won't recognize it as the same
+  // cookie and it won't actually get removed.
+  res.clearCookie("token", {
+    httpOnly: true,
+    secure: req.secure,
+    sameSite: req.secure ? "none" : "lax",
+  });
   res.status(200).json({ message: "Logged out successfully" });
 };
 

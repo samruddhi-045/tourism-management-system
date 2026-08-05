@@ -19,6 +19,12 @@ dotenv.config();
 
 const app = express();
 
+// Render (and most PaaS hosts) terminate TLS at a proxy and forward over
+// plain HTTP, so without this, req.secure is always false and the login
+// cookie never gets the Secure/SameSite=None attributes it needs to survive
+// a cross-domain request from the deployed frontend.
+app.set("trust proxy", 1);
+
 // Middleware
 app.use(express.json());
 // Vite falls back to 5174, 5175, etc. when 5173 is already in use, so allow
