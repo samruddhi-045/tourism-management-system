@@ -1,6 +1,7 @@
 import axios from "axios";
 
-export const API_BASE_URL = "http://localhost:5000/api";
+export const API_BASE_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 // The server root (no /api), used to resolve relative paths like uploaded images.
 export const API_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, "");
 

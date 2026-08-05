@@ -24,7 +24,10 @@ app.use(express.json());
 // Vite falls back to 5174, 5175, etc. when 5173 is already in use, so allow
 // any localhost dev port rather than hardcoding one.
 app.use(cors({
-  origin: /^http:\/\/localhost:\d+$/,
+  origin: [
+    "http://localhost:5173",
+    "https://tourism-management-system-kappa.vercel.app"
+  ],
   credentials: true,
 }));
 app.use(cookieParser());
