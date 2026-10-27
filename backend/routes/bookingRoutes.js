@@ -4,11 +4,15 @@ import {
   getMyBookings,
   getAllBookings,
   updateBookingStatus,
-  cancelBooking,
+    cancelBooking,
+  getAvailability,
 } from "../controllers/bookingController.js";
 import { protect, isAdmin } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
+
+// Public route (no login needed to see seats left)
+router.get("/availability", getAvailability);
 
 // Logged-in user routes
 router.post("/", protect, createBooking);

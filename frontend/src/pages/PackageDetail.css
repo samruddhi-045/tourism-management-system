@@ -175,3 +175,14 @@
     gap: 16px;
   }
 }
+
+.seats-left {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.seats-left-out {
+  color: #ef4444;
+  font-weight: 600;
+}

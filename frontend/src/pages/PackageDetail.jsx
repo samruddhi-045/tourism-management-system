@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { getPackageById } from "../api/packages";
 import { getPackageReviews, createReview, deleteReview } from "../api/reviews";
-import { createBooking } from "../api/bookings";
+import { createBooking, getAvailability } from "../api/bookings";
 import { getMyWishlist, addToWishlist, removeFromWishlist } from "../api/wishlist";
 import { useAuth } from "../context/AuthContext";
 import Card from "../components/ui/Card";
@@ -29,6 +29,7 @@ function PackageDetail() {
   const [bookingError, setBookingError] = useState("");
   const [bookingSuccess, setBookingSuccess] = useState("");
   const [bookingLoading, setBookingLoading] = useState(false);
+  const [seatsLeft, setSeatsLeft] = useState(null); // null = unknown / no date picked
 
   const [wishlistLoading, setWishlistLoading] = useState(false);
 
@@ -71,7 +72,28 @@ function PackageDetail() {
 
   const myReview = useMemo(() => reviews.find((r) => r.user?._id === user?.id), [reviews, user]);
 
+   const loadAvailability = useCallback(
+    async (date) => {
+      if (!date) {
+        setSeatsLeft(null);
+        return;
+      }
+      try {
+        const res = await getAvailability(id, date);
+        setSeatsLeft(res.data.seatsLeft);
+      } catch {
+        setSeatsLeft(null); // the server still checks on submit
+      }
+    },
+    [id]
+  );
+
+  useEffect(() => {
+    loadAvailability(booking.travelDate);
+  }, [booking.travelDate, loadAvailability]);
+
   const handleBookingChange = (e) => {
+    setBookingSuccess("");
     setBooking({ ...booking, [e.target.name]: e.target.value });
   };
 
@@ -90,8 +112,14 @@ function PackageDetail() {
       setBookingError(`Number of people exceeds max group size of ${pkg.maxGroupSize}`);
       return;
     }
-    if (!booking.travelDate) {
+       if (!booking.travelDate) {
       setBookingError("Please select a travel date");
+      return;
+    }
+    if (seatsLeft !== null && people > seatsLeft) {
+      setBookingError(
+        seatsLeft === 0 ? "Sold out for this date" : `Only ${seatsLeft} seats left for this date`
+      );
       return;
     }
 
@@ -106,6 +134,7 @@ function PackageDetail() {
       setBooking({ numberOfPeople: 1, travelDate: "" });
     } catch (err) {
       setBookingError(err.response?.data?.message || "Could not create booking");
+      loadAvailability(booking.travelDate); // someone else may have taken the seats
     } finally {
       setBookingLoading(false);
     }
@@ -291,7 +320,7 @@ function PackageDetail() {
                 type="number"
                 name="numberOfPeople"
                 min={1}
-                max={pkg.maxGroupSize}
+                max={seatsLeft > 0 ? Math.min(pkg.maxGroupSize, seatsLeft) : pkg.maxGroupSize}
                 value={booking.numberOfPeople}
                 onChange={handleBookingChange}
                 required
@@ -304,10 +333,15 @@ function PackageDetail() {
                 type="date"
                 name="travelDate"
                 min={new Date().toISOString().split("T")[0]}
-                value={booking.travelDate}
+                                value={booking.travelDate}
                 onChange={handleBookingChange}
                 required
               />
+              {seatsLeft !== null && (
+                <p className={`seats-left ${seatsLeft === 0 ? "seats-left-out" : ""}`}>
+                  {seatsLeft === 0 ? "Sold out for this date" : `${seatsLeft} seats left`}
+                </p>
+              )}
             </div>
             <div className="booking-total">
               <span>Total</span>
@@ -315,7 +349,13 @@ function PackageDetail() {
                 ${(pkg.price * (Number(booking.numberOfPeople) || 0)).toFixed(2)}
               </span>
             </div>
-            <Button type="submit" size="lg" className="btn-block" loading={bookingLoading}>
+            <Button
+              type="submit"
+              size="lg"
+              className="btn-block"
+              loading={bookingLoading}
+              disabled={Boolean(user) && seatsLeft === 0}
+            >
               {user ? "Book Now" : "Login to Book"}
             </Button>
           </form>
